@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+<title>Voice Writing System</title>
+
+<style>
+
+body{
+font-family: Arial, sans-serif;
+background: linear-gradient(135deg,#4facfe,#00f2fe);
+height:100vh;
+display:flex;
+justify-content:center;
+align-items:center;
+margin:0;
+}
+
+.container{
+background:white;
+padding:30px;
+border-radius:15px;
+width:700px;
+box-shadow:0px 10px 25px rgba(0,0,0,0.2);
+text-align:center;
+}
+
+h2{
+margin-bottom:5px;
+color:#333;
+}
+
+h3{
+margin-top:0;
+color:#666;
+font-weight:normal;
+}
+
+#status{
+font-size:18px;
+font-weight:bold;
+color:red;
+margin:15px 0;
+padding:10px;
+border-radius:8px;
+background:#f2f2f2;
+}
+
+.recording{
+color:white;
+background:#28a745;
+}
+
+textarea{
+width:100%;
+height:220px;
+padding:12px;
+font-size:16px;
+border-radius:10px;
+border:1px solid #ccc;
+resize:none;
+outline:none;
+box-shadow: inset 0 2px 5px rgba(0,0,0,0.1);
+}
+
+textarea:focus{
+border:1px solid #4facfe;
+}
+
+.instructions{
+margin-top:15px;
+font-size:14px;
+color:#555;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>🎤 Voice Controlled Writing System</h2>
+<h3>Say <b>"start"</b> to begin and <b>"stop"</b> to finish</h3>
+
+<div id="status">Waiting for "start"</div>
+
+<textarea id="output" placeholder="Your speech will appear here..."></textarea>
+
+<div class="instructions">
+Speak clearly near the microphone. Your speech will automatically convert to text.
+</div>
+
+</div>
+
+<script>
+
+var recognition = new webkitSpeechRecognition();
+
+recognition.continuous = true;
+recognition.interimResults = false;
+
+let recording = false;
+let finalText = "";
+
+recognition.onresult = function(event){
+
+for (let i = event.resultIndex; i < event.results.length; i++) {
+
+let transcript = event.results[i][0].transcript.toLowerCase().trim();
+
+if(transcript.includes("start")){
+recording = true;
+finalText = "";
+document.getElementById("output").value = "";
+
+document.getElementById("status").innerText = "🎙 Recording Started...";
+document.getElementById("status").classList.add("recording");
+
+continue;
+}
+
+if(transcript.includes("stop")){
+recording = false;
+
+document.getElementById("status").innerText = "⏹ Recording Stopped";
+document.getElementById("status").classList.remove("recording");
+
+saveText(finalText);
+recognition.stop();
+return;
+}
+
+if(recording && event.results[i].isFinal){
+
+finalText += transcript + " ";
+document.getElementById("output").value = finalText;
+
+}
+
+}
+
+};
+
+
+function saveText(text){
+
+fetch("http://127.0.0.1:5000/save",{
+method:"POST",
+headers:{
+"Content-Type":"application/json"
+},
+body:JSON.stringify({
+speech:text
+})
+})
+.then(response => response.json())
+.then(data => {
+console.log("Saved successfully:",data);
+})
+.catch(error=>{
+console.error("Error sending text:",error);
+});
+
+}
+
+
+recognition.start();
+
+</script>
+
+</body>
+
+</html>
